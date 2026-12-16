@@ -142,6 +142,8 @@ small{color:var(--soft);font-size:13px;display:block;line-height:1.5}
     <label>Mô hình<input type="text" id="model" spellcheck="false" maxlength="80"></label>
     <label>Khóa API<input type="password" id="key" maxlength="1024" autocomplete="off"></label>
     <small>Khóa chỉ nằm trong bộ nhớ của tab và mất khi tải lại. Trình duyệt gọi trực tiếp nhà cung cấp mỗi phiên, có thể phát sinh phí. Hãy dùng khóa riêng có hạn mức thấp.</small>
+    <button type="button" id="checkAI" style="padding:10px 16px;background:var(--fill);margin:10px 0">Kiểm tra kết nối</button>
+    <small id="aiResult" role="status"></small>
    </div>
   </details>
   <small id="note">Giữ tab này mở để nhận lời nhắc khi hết giờ.</small>
@@ -164,7 +166,7 @@ const exercises=[
 ];
 const providers={
  openai:['https://api.openai.com/v1/chat/completions','gpt-4.1-mini'],
- gemini:['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-2.5-flash']
+ gemini:['https://generativelanguage.googleapis.com/v1beta/models/','gemini-3.5-flash-lite']
 };
 const pad=n=>String(n).padStart(2,'0');
 const fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60);
@@ -206,29 +208,93 @@ function randomTask(exclude){
  return list[Math.floor(Math.random()*list.length)];
 }
 function cancelAI(){request?.abort();request=null}
+class AIError extends Error {}
+function apiError(status,detail){
+ const hint=JSON.stringify(detail||{}).toLowerCase();
+ if(/user location|country|region not supported/.test(hint))return 'Dịch vụ chưa hỗ trợ khu vực này.';
+ if(/api_key_invalid|api key not valid|invalid_api_key|expired|leaked/.test(hint)||status===401)return 'Khóa API không hợp lệ, hết hạn hoặc đã bị thu hồi.';
+ if(status===403)return 'Khóa không có quyền truy cập. Kiểm tra giới hạn API và tên miền của khóa.';
+ if(status===429||hint.includes('insufficient_quota'))return 'Hết hạn mức hoặc có quá nhiều yêu cầu. Kiểm tra quota, thanh toán hoặc thử lại sau.';
+ if(status===404||hint.includes('model_not_found'))return 'Không tìm thấy mô hình. Kiểm tra tên và quyền truy cập.';
+ if(status>=500)return 'Máy chủ AI tạm thời gặp sự cố. Thử lại sau.';
+ return 'Yêu cầu bị từ chối. Kiểm tra mô hình và cấu hình API.';
+}
+const schema={type:'object',properties:{
+ name:{type:'string'},tip:{type:'string'},unit:{type:'string',enum:['lần','giây']},amount:{type:'integer',minimum:5,maximum:45}
+},required:['name','tip','unit','amount'],additionalProperties:false};
+async function createTask(config,signal){
+ const {provider,key,model}=config;
+ const gemini=provider==='gemini';
+ const areas=['vai','cánh tay','cổ tay','chân','toàn thân','cổ chân','hông'];
+ const prompt='Tạo một bài vận động nhẹ cho người làm việc tại bàn. Ưu tiên '+areas[Math.floor(Math.random()*areas.length)]+'. Không dụng cụ, không nhảy, không nín thở, không xoay cổ. Chỉ trả JSON tiếng Việt gồm name (dưới 32 ký tự), tip (hướng dẫn dưới 170 ký tự), unit (lần hoặc giây), amount (số nguyên 5-15 lần hoặc 15-45 giây). Tránh lặp bài '+s.previous+'.';
+ const url=providers[provider][0]+(gemini?encodeURIComponent(model)+':generateContent':'');
+ const headers={'Content-Type':'application/json'};
+ if(gemini)headers['x-goog-api-key']=key;
+ else headers.Authorization='Bearer '+key;
+ const body=gemini?{
+  contents:[{parts:[{text:prompt}]}],
+  generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema}
+ }:{model,messages:[{role:'user',content:prompt}],response_format:{type:'json_schema',json_schema:{name:'exercise',strict:true,schema}}};
+ const response=await fetch(url,{method:'POST',credentials:'omit',redirect:'error',signal,headers,body:JSON.stringify(body)});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw new AIError('HTTP '+response.status+' · '+apiError(response.status,data?.error));
+ const text=gemini?data?.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join(''):data?.choices?.[0]?.message?.content;
+ if(!text)throw new AIError('Mô hình không trả về bài tập.');
+ let result;
+ try{result=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}
+ catch{throw new AIError('Phản hồi không đúng định dạng JSON.')}
+ const {name,tip,amount,unit}=result||{};
+ if(typeof name!=='string'||!name.trim()||name.length>32||typeof tip!=='string'||!tip.trim()||tip.length>180)throw new AIError('Tên hoặc hướng dẫn bài tập bị thiếu hay quá dài.');
+ if(!Number.isInteger(amount)||!(unit==='lần'&&amount>=5&&amount<=15||unit==='giây'&&amount>=15&&amount<=45))throw new AIError('Bài tập nằm ngoài mức 5–15 lần hoặc 15–45 giây.');
+ if(name.trim()===s.previous)throw new AIError('Bài tập trùng với phiên trước.');
+ return [name.trim(),amount,unit,tip.trim()];
+}
+function explain(err,job){
+ if(job.signal.aborted)return 'Quá 30 giây chưa có phản hồi.';
+ return err instanceof AIError?err.message:'Không kết nối được dịch vụ. Kiểm tra mạng hoặc quyền truy cập của trình duyệt.';
+}
+function report(message){
+ $('aiResult').textContent=message;
+}
 async function generate(){
  if(!access)return;
  cancelAI();
  const job=request=new AbortController();
- const timeout=setTimeout(()=>job.abort(),16000);
+ const timeout=setTimeout(()=>job.abort(),30000);
+ report('Đang tạo bài…');
  try{
-  const areas=['vai','cánh tay','cổ tay','chân','toàn thân','cổ chân','hông'];
-  const prompt='Tạo một bài vận động nhẹ cho người làm việc tại bàn. Ưu tiên '+areas[Math.floor(Math.random()*areas.length)]+'. Không dụng cụ, không nhảy, không nín thở, không xoay cổ. Chỉ trả JSON tiếng Việt gồm name (dưới 32 ký tự), tip (hướng dẫn dưới 170 ký tự), unit (lần hoặc giây), amount (số nguyên 5-15 lần hoặc 15-45 giây). Tránh lặp bài '+s.previous+'.';
-  const response=await fetch(providers[access.provider][0],{
-   method:'POST',credentials:'omit',redirect:'error',signal:job.signal,
-   headers:{'Content-Type':'application/json',Authorization:'Bearer '+access.key},
-   body:JSON.stringify({model:access.model,messages:[{role:'user',content:prompt}]})
-  });
-  if(!response.ok)throw Error();
-  const text=(await response.json()).choices[0].message.content;
-  const {name,tip,amount,unit}=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
-  if(typeof name!=='string'||!name.trim()||name.length>32||name===s.previous||typeof tip!=='string'||!tip.trim()||tip.length>180||
-   !Number.isInteger(amount)||!(unit==='lần'&&amount>=5&&amount<=15||unit==='giây'&&amount>=15&&amount<=45))throw Error();
-  if(request===job&&['running','paused'].includes(s.phase)){s.task=[name,amount,unit,tip];persist()}
- }catch{
-  if(request===job)toast('AI chưa tạo được bài phù hợp. Phiên này sẽ dùng bài có sẵn.');
+  const task=await createTask(access,job.signal);
+  if(request===job&&['running','paused'].includes(s.phase)){
+   s.task=task;persist();report('Đã tạo bài '+task[0]+'.');
+  }
+ }catch(err){
+  if(request===job){
+   const message='AI · '+explain(err,job)+' Dùng bài có sẵn.';
+   report(message);toast(message);
+  }
  }finally{clearTimeout(timeout);if(request===job)request=null}
 }
+function readConfig(){
+ const provider=$('provider').value;
+ if(!provider)return null;
+ const key=$('key').value.trim()||(provider===access?.provider?access.key:'');
+ const model=$('model').value.trim().replace(/^models\//,'');
+ if(!key||!model||/\s/.test(key)||!/^[-a-zA-Z0-9_.:]+$/.test(model))throw new AIError('Kiểm tra tên mô hình và khóa API.');
+ return {provider,key,model};
+}
+let testJob;
+function stopCheck(){testJob?.abort();testJob=null;$('checkAI').disabled=false}
+$('checkAI').onclick=async()=>{
+ const job=testJob=new AbortController();
+ const timeout=setTimeout(()=>job.abort(),30000);
+ $('checkAI').disabled=true;report('Đang thử tạo một bài…');
+ try{
+  const task=await createTask(readConfig(),job.signal);
+  if(testJob===job)report('Kết nối thành công. '+task[0]+' · '+task[1]+' '+task[2]+'. Bấm Lưu để áp dụng.');
+ }catch(err){if(testJob===job)report(explain(err,job))}
+ finally{clearTimeout(timeout);if(testJob===job)stopCheck()}
+};
+$('ai').oninput=()=>{stopCheck();report('')};
 const isBreak=()=>['exercise','count','finished'].includes(s.phase);
 function remaining(){
  return s.phase==='idle'?s.duration*1000:s.end?Math.max(0,s.end-Date.now()):s.remaining;
@@ -390,15 +456,12 @@ $('settings').onclick=()=>{
  $('note').textContent=$('alerts').disabled?'Trình duyệt chưa cho phép thông báo. Hãy kiểm tra quyền của trang.':'Giữ tab này mở để nhận lời nhắc khi hết giờ.';
  $('options').showModal();
 };
-$('options').onclose=()=>$('key').value='';
+$('options').onclose=()=>{if(testJob){stopCheck();report('')}$('key').value=''};
 $('config').onsubmit=async e=>{
  e.preventDefault();
- const provider=$('provider').value;
- const key=$('key').value.trim()||(provider===access?.provider?access.key:'');
- const model=$('model').value.trim();
- if(provider&&(!key||!model)){
-  $('ai').open=true;$('note').textContent='Hãy nhập tên mô hình và khóa API.';return;
- }
+ let config;
+ try{config=readConfig()}catch(err){$('ai').open=true;report(err.message);return}
+ const {provider='',model,key}=config||{};
  if($('alerts').checked&&window.Notification?.permission!=='granted'){
   try{await Notification.requestPermission()}catch{}
   if(!$('options').open)return;
