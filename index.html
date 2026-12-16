@@ -50,8 +50,9 @@ progress::-webkit-progress-value{background:var(--fg)}
 .primary svg{width:19px;fill:currentColor;stroke:none}
 #move{width:min(500px,92vw)}
 h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.05em;line-height:1.12;margin:35px 0 8px;overflow-wrap:anywhere}
+#exercise.compact{font-size:clamp(24px,4vw,36px)}
 #quantity{font:550 clamp(27px,4vw,40px)/1.3 system-ui,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#tip{margin:22px auto 34px;line-height:1.6;color:var(--soft);font-size:16px;max-width:380px}
+#tip{overflow-wrap:anywhere;max-height:32dvh;overflow:auto;margin:22px auto 34px;line-height:1.6;color:var(--soft);font-size:16px;max-width:380px}
 #move .actions{margin-top:18px;gap:8px}
 #move .actions button{padding:10px 16px;color:var(--soft);font-size:14px}
 dialog{background:var(--surface);color:inherit;border:1px solid var(--edge);padding:26px;border-radius:22px;width:min(385px,92vw);max-height:90dvh;box-shadow:0 15px 65px #0001}
@@ -141,10 +142,12 @@ small{color:var(--soft);font-size:13px;display:block;line-height:1.5}
    <div id="credentials" hidden>
     <label>Mô hình<input type="text" id="model" spellcheck="false" maxlength="80"></label>
     <label>Khóa API<input type="password" id="key" maxlength="1024" autocomplete="off"></label>
-    <small>Khóa chỉ nằm trong bộ nhớ của tab và mất khi tải lại. Trình duyệt gọi trực tiếp nhà cung cấp mỗi phiên, có thể phát sinh phí. Hãy dùng khóa riêng có hạn mức thấp.</small>
+    <label class="row">Ghi nhớ trên trình duyệt này<input id="remember" type="checkbox"></label>
+    <small>Chỉ bật trên máy cá nhân. Người dùng cùng hồ sơ trình duyệt có thể dùng khóa. Mỗi lần kiểm tra hoặc tạo bài có thể phát sinh phí.</small>
     <button type="button" id="checkAI" style="padding:10px 16px;background:var(--fill);margin:10px 0">Kiểm tra kết nối</button>
     <small id="aiResult" role="status"></small>
    </div>
+   <button id="forget" type="button" hidden style="color:var(--soft);text-decoration:underline;padding:8px 0">Xóa khóa đã lưu</button>
   </details>
   <small id="note">Giữ tab này mở để nhận lời nhắc khi hết giờ.</small>
   <button class="primary">Lưu</button>
@@ -220,13 +223,13 @@ function apiError(status,detail){
  return 'Yêu cầu bị từ chối. Kiểm tra mô hình và cấu hình API.';
 }
 const schema={type:'object',properties:{
- name:{type:'string'},tip:{type:'string'},unit:{type:'string',enum:['lần','giây']},amount:{type:'integer',minimum:5,maximum:45}
+ name:{type:'string',description:'Tên động tác ngắn, 2 đến 6 từ'},tip:{type:'string',description:'Một hoặc hai câu tiếng Việt hướng dẫn thực hiện an toàn'},unit:{type:'string',enum:['lần','giây']},amount:{type:'integer',minimum:5,maximum:45}
 },required:['name','tip','unit','amount'],additionalProperties:false};
 async function createTask(config,signal){
  const {provider,key,model}=config;
  const gemini=provider==='gemini';
  const areas=['vai','cánh tay','cổ tay','chân','toàn thân','cổ chân','hông'];
- const prompt='Tạo một bài vận động nhẹ cho người làm việc tại bàn. Ưu tiên '+areas[Math.floor(Math.random()*areas.length)]+'. Không dụng cụ, không nhảy, không nín thở, không xoay cổ. Chỉ trả JSON tiếng Việt gồm name (dưới 32 ký tự), tip (hướng dẫn dưới 170 ký tự), unit (lần hoặc giây), amount (số nguyên 5-15 lần hoặc 15-45 giây). Tránh lặp bài '+s.previous+'.';
+ const prompt='Tạo một bài vận động nhẹ cho người làm việc tại bàn. Ưu tiên '+areas[Math.floor(Math.random()*areas.length)]+'. Không dụng cụ, không nhảy, không nín thở, không xoay cổ. Chỉ trả JSON tiếng Việt gồm name (2 đến 6 từ), tip (1 đến 2 câu ngắn), unit (lần hoặc giây), amount (số nguyên 5-15 lần hoặc 15-45 giây). Tránh lặp bài '+s.previous+'.';
  const url=providers[provider][0]+(gemini?encodeURIComponent(model)+':generateContent':'');
  const headers={'Content-Type':'application/json'};
  if(gemini)headers['x-goog-api-key']=key;
@@ -243,8 +246,14 @@ async function createTask(config,signal){
  let result;
  try{result=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1))}
  catch{throw new AIError('Phản hồi không đúng định dạng JSON.')}
- const {name,tip,amount,unit}=result||{};
- if(typeof name!=='string'||!name.trim()||name.length>32||typeof tip!=='string'||!tip.trim()||tip.length>180)throw new AIError('Tên hoặc hướng dẫn bài tập bị thiếu hay quá dài.');
+ const clean=value=>typeof value==='string'?value.normalize('NFC').replace(/\s+/gu,' ').trim():'';
+ const name=clean(result?.name);
+ const steps=result?.tip;
+ const tip=Array.isArray(steps)?steps.map(clean).filter(Boolean).join(' '):clean(steps);
+ const {amount,unit}=result||{};
+ if(!name)throw new AIError('AI chưa trả tên bài tập.');
+ if(!tip)throw new AIError('AI chưa trả hướng dẫn tập.');
+ if(name.length>140||tip.length>2000)throw new AIError('Bài tập quá dài để hiển thị.');
  if(!Number.isInteger(amount)||!(unit==='lần'&&amount>=5&&amount<=15||unit==='giây'&&amount>=15&&amount<=45))throw new AIError('Bài tập nằm ngoài mức 5–15 lần hoặc 15–45 giây.');
  if(name.trim()===s.previous)throw new AIError('Bài tập trùng với phiên trước.');
  return [name.trim(),amount,unit,tip.trim()];
@@ -274,6 +283,56 @@ async function generate(){
   }
  }finally{clearTimeout(timeout);if(request===job)request=null}
 }
+let remembered=false;
+function vault(action,record){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('pomodoro-credentials-v1',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('credentials');
+  open.onerror=open.onblocked=()=>reject(new Error('storage'));
+  open.onsuccess=()=>{
+   const db=open.result;
+   try{
+    const tx=db.transaction('credentials',action==='read'?'readonly':'readwrite');
+    const store=tx.objectStore('credentials');
+    const req=action==='read'?store.get('ai'):action==='forget'?store.delete('ai'):store.put(record,'ai');
+    tx.oncomplete=()=>resolve(req.result);
+    tx.onabort=()=>reject(tx.error);
+   }catch(err){reject(err)}
+   finally{db.close()}
+  };
+ });
+}
+async function rememberAI(config){
+ const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const bytes=new TextEncoder().encode(JSON.stringify(config));
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes);
+ await vault('write',{iv,key,ciphertext});
+}
+async function restoreAI(){
+ const record=await vault('read');
+ if(!record)return;
+ remembered=true;
+ const {iv,key,ciphertext}=record;
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext);
+ const config=JSON.parse(new TextDecoder().decode(bytes));
+ if(!['openai','gemini'].includes(config.provider)||!config.key||!config.model)throw Error();
+ access=config;
+}
+const syncAI=typeof BroadcastChannel==='function'?new BroadcastChannel('pomodoro.credentials.v1'):null;
+if(syncAI)syncAI.onmessage=()=>{
+ cancelAI();stopCheck();access=null;remembered=false;
+ if($('options').open)$('options').close();
+ toast('Cài đặt AI đã thay đổi ở tab khác. Tải lại để cập nhật.');
+};
+$('forget').onclick=async()=>{
+ try{await vault('forget')}catch{$('note').textContent='Không xóa được khóa. Hãy xóa dữ liệu trang trong trình duyệt.';return}
+ cancelAI();stopCheck();access=null;remembered=false;
+ $('provider').value='';$('provider').onchange();$('remember').checked=false;
+ $('forget').hidden=true;report('');$('note').textContent='Đã xóa khóa đã lưu và tắt AI.';
+ syncAI?.postMessage('clear');
+};
+
 function readConfig(){
  const provider=$('provider').value;
  if(!provider)return null;
@@ -368,7 +427,7 @@ function render(){
  $('custom').setAttribute('aria-pressed',!preset);
  if(move){
   const [name,amount,unit,tip]=s.task;
-  $('exercise').textContent=name;$('tip').textContent=tip;
+  $('exercise').classList.toggle('compact',name.length>28);$('exercise').textContent=name;$('tip').textContent=tip;
   $('quantity').textContent=s.phase==='finished'?'Đã hết giờ':amount+' '+unit;
   $('done').textContent=s.phase==='count'?'Tập lại':s.phase==='exercise'&&unit==='giây'?'Bắt đầu':'Hoàn thành';
  }
@@ -378,7 +437,7 @@ function reset(){
  cancelAI();notification?.close();s.phase='idle';s.task=null;s.end=0;s.remaining=0;persist();render();
 }
 function toggle(){
- if(isBreak())return;
+ if(isBreak()||$('start').disabled)return;
  unlock();
  if(s.phase==='running'){
   s.remaining=remaining();if(!s.remaining)return showExercise();
@@ -452,7 +511,7 @@ $('settings').onclick=()=>{
  $('alerts').checked=allowed==='granted'&&s.alerts;
  $('auto').checked=s.auto;$('bar').checked=s.bar;
  $('provider').value=access?.provider||'';$('provider').onchange();
- $('ai').open=!!access;
+ $('remember').checked=remembered;$('forget').hidden=!remembered;$('ai').open=remembered||!!access;
  $('note').textContent=$('alerts').disabled?'Trình duyệt chưa cho phép thông báo. Hãy kiểm tra quyền của trang.':'Giữ tab này mở để nhận lời nhắc khi hết giờ.';
  $('options').showModal();
 };
@@ -466,6 +525,18 @@ $('config').onsubmit=async e=>{
   try{await Notification.requestPermission()}catch{}
   if(!$('options').open)return;
  }
+ const keep=!!config&&$('remember').checked;
+ const saveButton=$('config').querySelector('.primary');
+ saveButton.disabled=true;
+ try{
+  if(keep)await rememberAI(config);
+  else if(remembered)await vault('forget');
+  if(remembered||keep)syncAI?.postMessage('changed');
+  remembered=keep;
+ }catch{
+  $('note').textContent='Không cập nhật được khóa. Kiểm tra quyền lưu dữ liệu của trình duyệt.';
+  return;
+ }finally{saveButton.disabled=false}
  s.alerts=$('alerts').checked&&window.Notification?.permission==='granted';
  s.auto=$('auto').checked;s.bar=$('bar').checked;
  const changed=(access?.provider||'')!==provider||provider&&(key!==access?.key||model!==access?.model);
@@ -490,6 +561,10 @@ window.addEventListener('storage',e=>{
  }
 });
 render();setInterval(clock,250);
+$('settings').disabled=$('start').disabled=true;
+restoreAI().catch(()=>{
+ if(remembered)toast('Không đọc được khóa đã lưu. Hãy nhập lại trong Cài đặt.');
+}).finally(()=>{$('settings').disabled=$('start').disabled=false});
 </script>
 </body>
 </html>
