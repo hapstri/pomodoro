@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://api.openai.com https://generativelanguage.googleapis.com; img-src data:; form-action 'none'; base-uri 'none'">
+<title>25:00 · Tập trung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23202020'/%3E%3Cpath d='M16 6V16L23 20' stroke='white' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#f9f9f7;--fg:#191a19;--soft:#626360;--edge:#dcdcd9;--surface:#fff;--fill:#eeefec;--mark:#ed642f;font:500 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#181918;--fg:#f5f4ee;--soft:#b2b3ac;--edge:#3e403c;--surface:#242522;--fill:#30312e;--mark:#ff8955}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,p{margin:0}
+body{color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{color:inherit;font:inherit}
+button{cursor:pointer;background:none;border:none;border-radius:50px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0;transition:background .15s,transform .15s;touch-action:manipulation}
+button:hover{background:var(--fill)}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--mark);outline-offset:4px}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+nav{position:absolute;top:clamp(17px,4vh,40px);right:clamp(16px,3.5vw,58px);display:flex;gap:6px;color:var(--soft)}
+nav button,.close{width:42px;height:42px}
+nav button:hover{color:var(--fg)}
+main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:90px 12px 80px}
+section{text-align:center;max-width:100%;min-width:0}
+.label{display:flex;justify-content:center;align-items:center;gap:11px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:650}
+.label:before{content:"";height:8px;width:8px;border-radius:100%;background:var(--mark)}
+#clock{font-family:system-ui,sans-serif;font-size:clamp(70px,min(23vw,23.5vh),210px);font-weight:520;letter-spacing:-.053em;font-variant-numeric:tabular-nums;line-height:1.18;margin:clamp(10px,2.2vh,24px) auto clamp(18px,4vh,42px);padding-right:.065em;display:flex;align-items:center;gap:0}
+#clock.long{font-size:min(19.5vw,20vh,175px)}
+#clock:hover{background:transparent}
+#clock:disabled{cursor:default;color:inherit;opacity:1;transform:none}
+#clock i{display:grid;gap:.215em;margin:.088em .085em 0 .15em}
+#clock i:before,#clock i:after{content:'';width:.098em;height:.098em;border-radius:50%;background:currentColor}
+#choices,.actions,.inputs{display:flex;justify-content:center;align-items:center}
+#choices{gap:5px}
+#choices button{height:39px;font-size:14px;color:var(--soft);font-weight:550;letter-spacing:-.2px;padding:0 clamp(10px,2vw,18px)}
+#choices button[aria-pressed=true]{background:var(--fill);color:var(--fg);box-shadow:0 0 0 1px var(--edge)}
+#choices #custom{padding:0 11px;gap:7px}
+#custom svg{width:16px;height:16px}
+#track{display:flex;align-items:center;height:39px;margin:auto;width:min(74vw,340px)}
+progress{width:100%;height:4px;border-radius:10px;background:var(--edge);overflow:hidden;appearance:none;border:0;accent-color:var(--fg)}
+progress::-webkit-progress-bar{background:var(--edge)}
+progress::-webkit-progress-value{background:var(--fg)}
+.actions{gap:18px;margin-top:clamp(28px,5.1vh,55px)}
+.circle{width:52px;height:52px;border:1px solid var(--edge)}
+.primary{background:var(--fg);color:var(--bg);padding:0 32px;min-width:188px;min-height:60px;gap:12px;font-weight:600;font-size:18px;letter-spacing:-.3px}
+.primary:hover{background:var(--fg);opacity:.88}
+.primary svg{width:19px;fill:currentColor;stroke:none}
+#move{width:min(500px,92vw)}
+h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.05em;line-height:1.12;margin:35px 0 8px;overflow-wrap:anywhere}
+#quantity{font:550 clamp(27px,4vw,40px)/1.3 system-ui,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#tip{margin:22px auto 34px;line-height:1.6;color:var(--soft);font-size:16px;max-width:380px}
+#move .actions{margin-top:18px;gap:8px}
+#move .actions button{padding:10px 16px;color:var(--soft);font-size:14px}
+dialog{background:var(--surface);color:inherit;border:1px solid var(--edge);padding:26px;border-radius:22px;width:min(385px,92vw);max-height:90dvh;box-shadow:0 15px 65px #0001}
+dialog::backdrop{background:#1113;backdrop-filter:blur(4px)}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header{margin-bottom:18px}
+.close{margin:-5px -8px -5px 0}
+h2{margin:0;letter-spacing:-.6px;font-size:21px}
+form .primary{width:100%;margin-top:16px;font-size:16px;min-height:48px}
+.inputs{gap:16px}
+.inputs label{flex:1;min-width:0;font-size:14px}
+input:not([type=checkbox]),select{border:1px solid var(--edge);background:var(--bg);width:100%;padding:11px 12px;border-radius:11px;margin:6px 0 12px}
+input[type=number]{font-size:24px}
+.row{padding:11px 0;cursor:pointer}
+input[type=checkbox]{accent-color:var(--fg);width:18px;height:18px;cursor:pointer}
+#pop{color:var(--soft);padding:9px 0;text-decoration:underline;text-underline-offset:4px;border-radius:0}
+#pop:hover{color:var(--fg);background:none}
+details{margin:10px 0;padding:17px 0 4px;border-top:1px solid var(--edge)}
+summary{cursor:pointer;margin-bottom:10px}
+small{color:var(--soft);font-size:13px;display:block;line-height:1.5}
+#status{position:fixed;bottom:24px;max-width:90%;left:50%;transform:translateX(-50%);padding:11px 18px;background:var(--fg);color:var(--bg);border-radius:16px;text-align:center;font-size:14px;width:max-content;pointer-events:none}
+#status:empty{display:none}
+@media(max-width:480px){
+ #choices{gap:1px}#choices button,#choices #custom{padding:0 2.5vw;font-size:clamp(12px,3.45vw,14px)}
+ .actions{gap:14px}.circle{width:46px;height:46px}.primary{min-width:158px;min-height:54px;font-size:17px;padding:0 20px}
+ #clock{margin:20px auto 26px}
+}
+@media(max-height:550px){main{padding:60px 12px 28px}nav{top:8px}#clock{margin:4px auto 10px}.actions{margin-top:16px}.primary{min-height:48px}.circle{height:43px;width:43px}h1{font-size:30px;margin-top:14px}#tip{margin:12px auto}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<nav aria-label="Tiện ích">
+ <button id="sound" title="Tắt chuông" aria-label="Tắt chuông"><svg viewBox="0 0 24 24"><path d="M11 4 5.5 9H2v6h3.5l5.5 5Z"/><path id="waves" d="M15.5 8q4 4 0 8m3-11.5q7 7.5 0 15"/></svg></button>
+ <button id="settings" title="Cài đặt" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M10 2h4l.7 2.6 2 .98 2.6-.6 2 3.5-1.86 2 .03 2.9 1.83 2.1-2 3.5-2.6-.56-2 1L14 22h-4l-.7-2.58-2-1L4.7 19l-2-3.5 1.86-2v-3l-1.86-2 2-3.5 2.6.58 2-1Z"/><circle cx="12" cy="12" r="3.25"/></svg></button>
+ <button id="expand" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path id="corners" d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button>
+</nav>
+<main>
+ <section id="timer" aria-label="Đồng hồ">
+  <div class="label" id="phase" aria-live="polite">Tập trung</div>
+  <button id="clock" title="Chỉnh thời gian"><span id="min">25</span><i></i><span id="sec">00</span></button>
+  <div id="choices">
+   <button data-time="900">15 phút</button>
+   <button data-time="1500" aria-pressed="true">25 phút</button>
+   <button data-time="2700">45 phút</button>
+   <button id="custom"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>Tùy chỉnh</button>
+  </div>
+  <div id="track" hidden><progress aria-label="Thời gian còn lại" id="left"></progress></div>
+  <div class="actions">
+   <button class="circle" id="reset" title="Đặt lại" aria-label="Đặt lại"><svg viewBox="0 0 24 24"><path d="M3.8 10a8.45 8.45 0 1 1 1.4 7.2M3.6 4.6V10H9"/></svg></button>
+   <button id="start" class="primary"><svg viewBox="0 0 24 24"><path id="play" d="M5 5Q5 2 8 3.5l12 7q2.5 1.5 0 3l-12 7Q5 22 5 19Z"/></svg><span id="action">Bắt đầu</span></button>
+   <button class="circle" id="skip" title="Tập ngay" aria-label="Tập ngay"><svg viewBox="0 0 24 24"><path d="m5 5 10 7L5 19ZM19 5v14"/></svg></button>
+  </div>
+ </section>
+ <section id="move" hidden>
+  <div class="label">Đến giờ vận động</div>
+  <h1 id="exercise" aria-live="polite"></h1>
+  <div id="quantity"></div>
+  <p id="tip"></p>
+  <button id="done" class="primary">Hoàn thành</button>
+  <div class="actions"><button id="other">Đổi bài</button><button id="pass">Bỏ qua</button></div>
+ </section>
+</main>
+<dialog id="duration" aria-labelledby="durationTitle">
+ <form id="chooseTime">
+  <header><h2 id="durationTitle">Thời gian tập trung</h2><button class="close" type="button" aria-label="Đóng"></button></header>
+  <div class="inputs">
+   <label>Phút<input type="number" id="minutes" min="0" max="180" required></label>
+   <label>Giây<input type="number" id="seconds" min="0" max="59" required></label>
+  </div>
+  <small>Chọn từ 1 giây đến 180 phút.</small>
+  <button class="primary">Áp dụng</button>
+ </form>
+</dialog>
+<dialog id="options" aria-labelledby="configTitle">
+ <form id="config" autocomplete="off">
+  <header><h2 id="configTitle">Cài đặt</h2><button class="close" type="button" aria-label="Đóng"></button></header>
+  <label class="row">Thông báo khi đổi tab<input id="alerts" type="checkbox"></label>
+  <label class="row">Tự chạy phiên tiếp theo<input id="auto" type="checkbox"></label>
+  <label class="row">Có xà để tập Dead Hang<input id="bar" type="checkbox"></label>
+  <button type="button" id="pop" hidden>Mở đồng hồ nổi</button>
+  <details id="ai"><summary>Bài tập AI</summary>
+   <select id="provider" aria-label="Nhà cung cấp AI">
+    <option value="">Tắt · Chọn bài ngẫu nhiên có sẵn</option>
+    <option value="gemini">Gemini</option><option value="openai">OpenAI</option>
+   </select>
+   <div id="credentials" hidden>
+    <label>Mô hình<input type="text" id="model" spellcheck="false" maxlength="80"></label>
+    <label>Khóa API<input type="password" id="key" maxlength="1024" autocomplete="off"></label>
+    <small>Khóa chỉ nằm trong bộ nhớ của tab và mất khi tải lại. Trình duyệt gọi trực tiếp nhà cung cấp mỗi phiên, có thể phát sinh phí. Hãy dùng khóa riêng có hạn mức thấp.</small>
+   </div>
+  </details>
+  <small id="note">Giữ tab này mở để nhận lời nhắc khi hết giờ.</small>
+  <button class="primary">Lưu</button>
+ </form>
+</dialog>
+<div role="status" id="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const exercises=[
+ ['Air Squat',10,'lần','Đứng hai chân rộng bằng vai. Đẩy hông ra sau, hạ người vừa sức rồi đứng thẳng.'],
+ ['Xoay vai',10,'lần','Thả lỏng hai tay. Xoay vai chậm 5 vòng về trước rồi 5 vòng về sau.'],
+ ['Nhón gót',12,'lần','Bám nhẹ vào bàn để giữ thăng bằng. Từ từ nâng hai gót chân lên rồi hạ xuống.'],
+ ['Đi tại chỗ',30,'giây','Bước đều, nâng nhẹ từng chân và thả lỏng hai tay.'],
+ ['Xoay cổ tay',20,'giây','Thả lỏng bàn tay. Xoay chậm hai cổ tay, đổi chiều sau 10 giây.'],
+ ['Duỗi gối',10,'lần','Ngồi thẳng trên ghế, chậm rãi duỗi rồi hạ từng chân, mỗi bên 5 lần.'],
+ ['Khép bả vai',8,'lần','Ngồi hoặc đứng thẳng. Nhẹ nhàng kéo hai bả vai gần nhau rồi thả lỏng.'],
+ ['Dead Hang',30,'giây','Chỉ dùng xà chắc chắn. Giữ người ổn định và hạ chân xuống khi cần nghỉ.']
+];
+const providers={
+ openai:['https://api.openai.com/v1/chat/completions','gpt-4.1-mini'],
+ gemini:['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions','gemini-2.5-flash']
+};
+const pad=n=>String(n).padStart(2,'0');
+const fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+const storage='pomodoro.web.v1';
+let s={duration:1500,phase:'idle',end:0,remaining:0,sound:true,alerts:false,auto:false,bar:false,previous:'',task:null};
+try{Object.assign(s,JSON.parse(localStorage.getItem(storage)))}catch{}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(s))}catch{}}
+let audio,toastTimeout,request=null,access=null,notification=null;
+function toast(text){
+ $('status').textContent=text;
+ clearTimeout(toastTimeout);
+ toastTimeout=setTimeout(()=>$('status').textContent='',4200);
+}
+function unlock(){
+ try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
+}
+function chime(){
+ if(!s.sound)return;
+ unlock();if(!audio)return;
+ [523.25,659.25,784].forEach((hz,i)=>{
+  const osc=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime+i*.22;
+  osc.frequency.value=hz;osc.connect(gain).connect(audio.destination);
+  gain.gain.setValueAtTime(.0001,time);
+  gain.gain.exponentialRampToValueAtTime(.22,time+.02);
+  gain.gain.exponentialRampToValueAtTime(.0001,time+1.8);
+  osc.start(time);osc.stop(time+1.81);
+ });
+}
+function notify(){
+ chime();
+ if(!s.alerts||document.hasFocus()||window.Notification?.permission!=='granted')return;
+ try{
+  notification=new Notification('Đến giờ vận động',{body:s.task[0]+' · '+s.task[1]+' '+s.task[2],tag:'pomodoro-move',requireInteraction:true});
+  notification.onclick=()=>{window.focus();notification?.close()};
+ }catch{}
+}
+function randomTask(exclude){
+ const list=exercises.filter(e=>(s.bar||e[0]!=='Dead Hang')&&e[0]!==exclude);
+ return list[Math.floor(Math.random()*list.length)];
+}
+function cancelAI(){request?.abort();request=null}
+async function generate(){
+ if(!access)return;
+ cancelAI();
+ const job=request=new AbortController();
+ const timeout=setTimeout(()=>job.abort(),16000);
+ try{
+  const areas=['vai','cánh tay','cổ tay','chân','toàn thân','cổ chân','hông'];
+  const prompt='Tạo một bài vận động nhẹ cho người làm việc tại bàn. Ưu tiên '+areas[Math.floor(Math.random()*areas.length)]+'. Không dụng cụ, không nhảy, không nín thở, không xoay cổ. Chỉ trả JSON tiếng Việt gồm name (dưới 32 ký tự), tip (hướng dẫn dưới 170 ký tự), unit (lần hoặc giây), amount (số nguyên 5-15 lần hoặc 15-45 giây). Tránh lặp bài '+s.previous+'.';
+  const response=await fetch(providers[access.provider][0],{
+   method:'POST',credentials:'omit',redirect:'error',signal:job.signal,
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+access.key},
+   body:JSON.stringify({model:access.model,messages:[{role:'user',content:prompt}]})
+  });
+  if(!response.ok)throw Error();
+  const text=(await response.json()).choices[0].message.content;
+  const {name,tip,amount,unit}=JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1));
+  if(typeof name!=='string'||!name.trim()||name.length>32||name===s.previous||typeof tip!=='string'||!tip.trim()||tip.length>180||
+   !Number.isInteger(amount)||!(unit==='lần'&&amount>=5&&amount<=15||unit==='giây'&&amount>=15&&amount<=45))throw Error();
+  if(request===job&&['running','paused'].includes(s.phase)){s.task=[name,amount,unit,tip];persist()}
+ }catch{
+  if(request===job)toast('AI chưa tạo được bài phù hợp. Phiên này sẽ dùng bài có sẵn.');
+ }finally{clearTimeout(timeout);if(request===job)request=null}
+}
+const isBreak=()=>['exercise','count','finished'].includes(s.phase);
+function remaining(){
+ return s.phase==='idle'?s.duration*1000:s.end?Math.max(0,s.end-Date.now()):s.remaining;
+}
+let mini=null;
+function refreshMini(){
+ if(!mini||mini.closed)return;
+ const moving=isBreak();
+ const label=moving?s.task[0]:$('phase').textContent;
+ const value=moving?$('quantity').textContent:fmt(Math.ceil(remaining()/1000));
+ const control=moving?$('done').textContent:$('action').textContent;
+ const doc=mini.document;
+ if(doc.title===label+value+control)return;
+ doc.title=label+value+control;
+ doc.querySelector('strong').textContent=label;
+ doc.querySelector('output').textContent=value;
+ doc.querySelector('button').textContent=control;
+ doc.body.classList.toggle('alarm',moving);
+}
+$('pop').hidden=!window.documentPictureInPicture;
+$('pop').onclick=async()=>{
+ if(mini&&!mini.closed){mini.close();return}
+ try{
+  mini=await documentPictureInPicture.requestWindow({width:315,height:208});
+  $('options').close();
+  const doc=mini.document;
+  const style=doc.createElement('style');
+  style.textContent='body{margin:0;background:#f9f9f7;color:#191a19;display:grid;place-content:center;justify-items:center;text-align:center;gap:6px;min-height:100vh;font:15px system-ui}.alarm{background:#191a19;color:#fff}output{font:550 min(20vw,32vh) system-ui;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.alarm output{font-size:min(15vw,26vh)}button{font:inherit;padding:8px 19px;background:inherit;border:1px solid;color:inherit;border-radius:40px;cursor:pointer}strong{max-width:95vw;overflow-wrap:anywhere}';
+  doc.head.append(style);
+  doc.body.innerHTML='<strong></strong><output></output><button></button>';
+  doc.querySelector('button').onclick=()=>isBreak()?$('done').click():toggle();
+  mini.addEventListener('pagehide',()=>{mini=null;$('pop').textContent='Mở đồng hồ nổi'});
+  $('pop').textContent='Đóng đồng hồ nổi';
+  refreshMini();
+ }catch{$('note').textContent='Không mở được cửa sổ nổi trong trình duyệt này.'}
+};
+function clock(){
+ const ms=remaining(),t=Math.ceil(ms/1000);
+ if(s.end&&ms===0){
+  if(s.phase==='running')return showExercise();
+  s.end=0;s.phase='finished';persist();chime();render();return;
+ }
+ if(isBreak()){
+  if(s.phase==='count')$('quantity').textContent=fmt(t);
+  document.title=(s.phase==='count'?fmt(t)+' · ':'')+s.task[0];refreshMini();return;
+ }
+ const label=fmt(t);
+ if($('min').textContent!==label.split(':')[0])$('min').textContent=label.split(':')[0];
+ if($('sec').textContent!==pad(t%60))$('sec').textContent=pad(t%60);
+ $('clock').classList.toggle('long',t>=6000);
+ $('clock').setAttribute('aria-label',label+(s.phase==='idle'?', chỉnh thời gian':''));
+ $('left').value=ms;
+ document.title=label+' · '+$('phase').textContent;refreshMini();
+}
+function render(){
+ const idle=s.phase==='idle',running=s.phase==='running',move=isBreak();
+ $('timer').hidden=move;$('move').hidden=!move;
+ $('sound').title=s.sound?'Tắt chuông':'Bật chuông';
+ $('sound').setAttribute('aria-label',$('sound').title);
+ $('waves').setAttribute('d',s.sound?'M15.5 8q4 4 0 8m3-11.5q7 7.5 0 15':'M16 9l6 6m0-6-6 6');
+ $('choices').hidden=!idle;$('clock').disabled=!idle;
+ $('track').hidden=idle;$('left').max=s.duration*1000;
+ $('phase').textContent=s.phase==='paused'?'Tạm dừng':'Tập trung';
+ $('action').textContent=idle?'Bắt đầu':running?'Tạm dừng':'Tiếp tục';
+ $('play').setAttribute('d',running?'M5 4h5v16H5ZM14 4h5v16h-5Z':'M5 5Q5 2 8 3.5l12 7q2.5 1.5 0 3l-12 7Q5 22 5 19Z');
+ let preset=false;
+ document.querySelectorAll('[data-time]').forEach(el=>{
+  const active=Number(el.dataset.time)===s.duration;
+  el.setAttribute('aria-pressed',active);preset||=active;
+ });
+ $('custom').setAttribute('aria-pressed',!preset);
+ if(move){
+  const [name,amount,unit,tip]=s.task;
+  $('exercise').textContent=name;$('tip').textContent=tip;
+  $('quantity').textContent=s.phase==='finished'?'Đã hết giờ':amount+' '+unit;
+  $('done').textContent=s.phase==='count'?'Tập lại':s.phase==='exercise'&&unit==='giây'?'Bắt đầu':'Hoàn thành';
+ }
+ clock();
+}
+function reset(){
+ cancelAI();notification?.close();s.phase='idle';s.task=null;s.end=0;s.remaining=0;persist();render();
+}
+function toggle(){
+ if(isBreak())return;
+ unlock();
+ if(s.phase==='running'){
+  s.remaining=remaining();if(!s.remaining)return showExercise();
+  s.end=0;s.phase='paused';
+ }else{
+  const fresh=s.phase==='idle';
+  s.end=Date.now()+remaining();s.phase='running';
+  if(fresh){s.task=randomTask(s.previous);generate()}
+ }
+ persist();render();
+}
+function showExercise(){
+ cancelAI();document.querySelector('dialog[open]')?.close();
+ s.task??=randomTask(s.previous);
+ s.previous=s.task[0];s.phase='exercise';s.end=0;s.remaining=0;
+ persist();render();notify();$('done').focus({preventScroll:true});
+}
+$('start').onclick=toggle;
+$('reset').onclick=reset;
+$('skip').onclick=()=>{unlock();showExercise()};
+$('other').onclick=()=>{
+ s.task=randomTask(s.task[0]);s.previous=s.task[0];s.phase='exercise';s.end=0;persist();render();
+};
+$('pass').onclick=reset;
+$('done').onclick=()=>{
+ if(s.phase==='exercise'&&s.task[2]==='giây'){
+  unlock();s.phase='count';s.end=Date.now()+s.task[1]*1000;
+ }else if(s.phase==='count'){s.phase='exercise';s.end=0}
+ else{reset();if(s.auto)toggle();return}
+ persist();render();
+};
+$('sound').onclick=()=>{s.sound=!s.sound;persist();render();chime();toast(s.sound?'Đã bật chuông':'Đã tắt chuông')};
+$('expand').hidden=!document.fullscreenEnabled;
+$('expand').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{toast('Không thể mở toàn màn hình trong trình duyệt này.')}
+};
+document.onfullscreenchange=()=>{
+ const on=!!document.fullscreenElement;
+ $('expand').title=on?'Thoát toàn màn hình':'Toàn màn hình';
+ $('expand').setAttribute('aria-label',$('expand').title);
+ $('corners').setAttribute('d',on?'M9 4v5H4m16 0h-5V4m0 16v-5h5m-16 0h5v5':'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5');
+};
+document.querySelectorAll('dialog').forEach(d=>{
+ const close=d.querySelector('.close');
+ close.innerHTML='<svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>';
+ close.onclick=()=>d.close();
+ d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}};
+});
+document.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>{s.duration=Number(el.dataset.time);reset()});
+$('clock').onclick=$('custom').onclick=()=>{
+ $('minutes').value=Math.floor(s.duration/60);$('seconds').value=s.duration%60;
+ $('seconds').setCustomValidity('');$('duration').showModal();$('minutes').select();
+};
+$('chooseTime').oninput=()=>$('seconds').setCustomValidity('');
+$('chooseTime').onsubmit=e=>{
+ e.preventDefault();
+ const total=Number($('minutes').value)*60+Number($('seconds').value);
+ if(!total||total>10800){$('seconds').setCustomValidity('Chọn từ 1 giây đến 180 phút.');$('seconds').reportValidity();return}
+ s.duration=total;$('duration').close();reset();
+};
+$('provider').onchange=()=>{
+ const id=$('provider').value;
+ $('credentials').hidden=!id;
+ $('model').value=id===access?.provider?access.model:providers[id]?.[1]||'';
+ $('key').value='';$('key').placeholder=id===access?.provider?'Để trống để dùng khóa hiện tại':'Nhập khóa API';
+};
+$('settings').onclick=()=>{
+ const allowed=window.Notification?.permission;
+ $('alerts').disabled=!allowed||allowed==='denied';
+ $('alerts').checked=allowed==='granted'&&s.alerts;
+ $('auto').checked=s.auto;$('bar').checked=s.bar;
+ $('provider').value=access?.provider||'';$('provider').onchange();
+ $('ai').open=!!access;
+ $('note').textContent=$('alerts').disabled?'Trình duyệt chưa cho phép thông báo. Hãy kiểm tra quyền của trang.':'Giữ tab này mở để nhận lời nhắc khi hết giờ.';
+ $('options').showModal();
+};
+$('options').onclose=()=>$('key').value='';
+$('config').onsubmit=async e=>{
+ e.preventDefault();
+ const provider=$('provider').value;
+ const key=$('key').value.trim()||(provider===access?.provider?access.key:'');
+ const model=$('model').value.trim();
+ if(provider&&(!key||!model)){
+  $('ai').open=true;$('note').textContent='Hãy nhập tên mô hình và khóa API.';return;
+ }
+ if($('alerts').checked&&window.Notification?.permission!=='granted'){
+  try{await Notification.requestPermission()}catch{}
+  if(!$('options').open)return;
+ }
+ s.alerts=$('alerts').checked&&window.Notification?.permission==='granted';
+ s.auto=$('auto').checked;s.bar=$('bar').checked;
+ const changed=(access?.provider||'')!==provider||provider&&(key!==access?.key||model!==access?.model);
+ access=provider?{key,model,provider}:null;
+ if(changed)cancelAI();
+ if((s.phase==='running'||s.phase==='paused')&&(changed||(!s.bar&&s.task[0]==='Dead Hang'))){
+  s.task=randomTask(s.previous);if(changed)generate();
+ }
+ persist();$('options').close();
+ toast($('alerts').checked&&!s.alerts?'Trình duyệt chưa cấp quyền thông báo.':'Đã lưu cài đặt');
+};
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.repeat&&!document.querySelector('dialog[open]')&&!isBreak()&&!e.target.closest('button,input,select')){
+  e.preventDefault();toggle();
+ }
+});
+document.addEventListener('visibilitychange',clock);
+window.addEventListener('pageshow',clock);
+window.addEventListener('storage',e=>{
+ if(e.key===storage&&e.newValue){
+  cancelAI();Object.assign(s,JSON.parse(e.newValue));render();
+ }
+});
+render();setInterval(clock,250);
+</script>
+</body>
+</html>
